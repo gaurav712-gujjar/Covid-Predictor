@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Result</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --neon: #00f5ff;
+      --neon2: #ff006e;
+      --neon3: #adff02;
+      --bg: #020818;
+      --card: rgba(0,245,255,0.04);
+      --border: rgba(0,245,255,0.18);
+      --text: #e0faff;
+      --muted: rgba(224,250,255,0.5);
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: 'Exo 2', sans-serif;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      perspective: 1000px;
+    }
+
+    .stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    .star {
+      position: absolute; border-radius: 50%; background: white;
+      animation: twinkle var(--d, 3s) ease-in-out infinite alternate;
+    }
+    @keyframes twinkle { from { opacity: 0.1; } to { opacity: 0.8; } }
+
+    .particle {
+      position: fixed; border-radius: 50%; border: 1px solid var(--neon);
+      opacity: 0.15; animation: floatUp linear infinite; pointer-events: none; z-index: 0;
+    }
+    @keyframes floatUp {
+      from { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.2; } 90% { opacity: 0.15; }
+      to { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+    }
+
+    /* Ripple rings behind result */
+    .rings {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      z-index: 1; pointer-events: none;
+    }
+    .ring {
+      position: absolute; border-radius: 50%; border: 1px solid;
+      animation: ringExpand 3s ease-out infinite;
+    }
+    .ring:nth-child(1) { animation-delay: 0s; }
+    .ring:nth-child(2) { animation-delay: 1s; }
+    .ring:nth-child(3) { animation-delay: 2s; }
+    @keyframes ringExpand {
+      from { width: 80px; height: 80px; opacity: 0.6; }
+      to { width: 600px; height: 600px; opacity: 0; }
+    }
+
+    .scene {
+      position: relative; z-index: 10;
+      animation: sceneEntry 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes sceneEntry {
+      from { opacity: 0; transform: translateY(60px) rotateX(15deg); }
+      to { opacity: 1; transform: translateY(0) rotateX(0deg); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 52px 56px;
+      width: 500px;
+      max-width: 95vw;
+      backdrop-filter: blur(30px);
+      box-shadow:
+        0 0 0 1px rgba(0,245,255,0.05),
+        0 20px 80px rgba(0,0,0,0.8),
+        inset 0 1px 0 rgba(255,255,255,0.05),
+        0 0 60px rgba(0,245,255,0.06);
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.3s ease;
+      text-align: center;
+    }
+
+    .card::before, .card::after {
+      content: ''; position: absolute;
+      width: 30px; height: 30px;
+      border-color: var(--neon); border-style: solid;
+    }
+    .card::before { top: 16px; left: 16px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+    .card::after  { bottom: 16px; right: 16px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+    .scanline {
+      position: absolute; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon), transparent);
+      opacity: 0.3; animation: scan 4s linear infinite; pointer-events: none; border-radius: 24px;
+    }
+    @keyframes scan { from { top: 0; } to { top: 100%; } }
+
+    /* Header */
+    h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 36px;
+    }
+
+    /* Big result circle */
+    .result-circle {
+      width: 160px; height: 160px;
+      border-radius: 50%;
+      margin: 0 auto 32px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      animation: circlePop 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+    }
+    @keyframes circlePop {
+      from { transform: scale(0.3) rotate(-180deg); opacity: 0; }
+      to { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .result-circle::before {
+      content: '';
+      position: absolute; inset: -4px;
+      border-radius: 50%;
+      animation: spinBorder 3s linear infinite;
+    }
+    @keyframes spinBorder {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .result-circle::after {
+      content: '';
+      position: absolute; inset: -12px;
+      border-radius: 50%;
+      animation: spinBorder 5s linear infinite reverse;
+      opacity: 0.4;
+    }
+
+    .result-circle.positive {
+      background: radial-gradient(circle, rgba(255,0,110,0.2), rgba(255,0,110,0.05));
+      border: 2px solid var(--neon2);
+      box-shadow: 0 0 40px rgba(255,0,110,0.3), inset 0 0 30px rgba(255,0,110,0.1);
+    }
+    .result-circle.positive::before {
+      background: conic-gradient(var(--neon2), transparent, var(--neon2));
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #fff calc(100% - 2px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #fff calc(100% - 2px));
+    }
+    .result-circle.positive::after {
+      background: conic-gradient(transparent, rgba(255,0,110,0.3), transparent);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #fff calc(100% - 1px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #fff calc(100% - 1px));
+    }
+
+    .result-circle.negative {
+      background: radial-gradient(circle, rgba(0,245,255,0.15), rgba(0,245,255,0.03));
+      border: 2px solid var(--neon);
+      box-shadow: 0 0 40px rgba(0,245,255,0.3), inset 0 0 30px rgba(0,245,255,0.08);
+    }
+    .result-circle.negative::before {
+      background: conic-gradient(var(--neon), transparent, var(--neon));
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #fff calc(100% - 2px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #fff calc(100% - 2px));
+    }
+    .result-circle.negative::after {
+      background: conic-gradient(transparent, rgba(0,245,255,0.3), transparent);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #fff calc(100% - 1px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #fff calc(100% - 1px));
+    }
+
+    .result-icon { font-size: 60px; line-height: 1; z-index: 1; }
+
+    /* Result label */
+    .result-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      animation: textSlide 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both;
+    }
+    @keyframes textSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .result-label.positive {
+      background: linear-gradient(135deg, #ff006e, #ff6ea0);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .result-label.negative {
+      background: linear-gradient(135deg, var(--neon), #a0f8ff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    /* Has COVID row */
+    .result-row {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      margin-bottom: 8px;
+      animation: textSlide 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.7s both;
+    }
+    .result-row-label {
+      font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted);
+      font-family: 'Orbitron', sans-serif;
+    }
+    .result-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px; font-weight: 700; letter-spacing: 2px;
+    }
+    .result-value.positive { color: var(--neon2); }
+    .result-value.negative { color: var(--neon); }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--neon), transparent);
+      margin: 28px 0; opacity: 0.3;
+    }
+
+    /* Message box */
+    .message-box {
+      background: rgba(0,245,255,0.03);
+      border: 1px solid rgba(0,245,255,0.1);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--muted);
+      margin-bottom: 28px;
+      animation: textSlide 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.8s both;
+    }
+    .message-box.positive { border-color: rgba(255,0,110,0.2); background: rgba(255,0,110,0.04); }
+
+    /* Back button */
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 36px;
+      background: transparent;
+      border: 1px solid var(--neon);
+      border-radius: 12px;
+      color: var(--neon);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px; font-weight: 700; letter-spacing: 4px;
+      text-transform: uppercase;
+      text-decoration: none;
+      position: relative; overflow: hidden;
+      transition: all 0.4s ease;
+      animation: textSlide 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.9s both;
+    }
+    .back-btn::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, var(--neon), #00a8b5);
+      opacity: 0; transition: opacity 0.4s ease;
+    }
+    .back-btn:hover { color: #000; transform: translateY(-2px); box-shadow: 0 0 30px rgba(0,245,255,0.4); }
+    .back-btn:hover::before { opacity: 1; }
+    .back-btn span { position: relative; z-index: 1; }
+
+    /* Status bar */
+    .status-bar {
+      display: flex; align-items: center; gap: 8px;
+      margin-top: 24px; padding: 10px 16px;
+      background: rgba(0,245,255,0.03);
+      border-radius: 8px; border: 1px solid rgba(0,245,255,0.08);
+      animation: textSlide 0.8s cubic-bezier(0.16, 1, 0.3, 1) 1s both;
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--neon3); box-shadow: 0 0 6px var(--neon3);
+      animation: blink 1.5s ease-in-out infinite; flex-shrink: 0;
+    }
+    @keyframes blink { 50% { opacity: 0.2; } }
+    .status-text { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+  </style>
+</head>
+<body>
+
+  <div class="stars" id="stars"></div>
+  <div id="particles"></div>
+
+  <!-- Ripple rings — color set by JS -->
+  <div class="rings" id="rings">
+    <div class="ring" id="r1"></div>
+    <div class="ring" id="r2"></div>
+    <div class="ring" id="r3"></div>
+  </div>
+
+  <div class="scene">
+    <div class="card" id="card">
+      <div class="scanline"></div>
+
+      <h2>Prediction Result</h2>
+
+      <!-- Determine result from template variable -->
+      {% set is_positive = result | lower in ['yes', 'true', 'positive', '1'] %}
+
+      <div class="result-circle {% if is_positive %}positive{% else %}negative{% endif %}">
+        <div class="result-icon">{% if is_positive %}🦠{% else %}✓{% endif %}</div>
+      </div>
+
+      <div class="result-label {% if is_positive %}positive{% else %}negative{% endif %}">
+        {% if is_positive %}Detected{% else %}Not Detected{% endif %}
+      </div>
+
+      <div class="result-row">
+        <span class="result-row-label">Has COVID</span>
+        <span class="result-value {% if is_positive %}positive{% else %}negative{% endif %}">
+          <strong>{{ result }}</strong>
+        </span>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="message-box {% if is_positive %}positive{% else %}{% endif %}">
+        {% if is_positive %}
+          ⚠️ Based on the provided symptoms, COVID-19 has been detected. Please isolate immediately and consult a certified medical professional for confirmation and treatment guidance.
+        {% else %}
+          ✅ No COVID-19 indicators were found based on the provided data. Continue to follow health guidelines and monitor your symptoms closely.
+        {% endif %}
+      </div>
+
+      <a href="/" class="back-btn"><span>← Go Back</span></a>
+
+      <div class="status-bar">
+        <div class="status-dot"></div>
+        <div class="status-text">Analysis Complete &nbsp;·&nbsp; ML Model v2.4 &nbsp;·&nbsp; India Region</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Stars
+    const starsEl = document.getElementById('stars');
+    for (let i = 0; i < 120; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = Math.random() * 2.5 + 0.5;
+      s.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s;`;
+      starsEl.appendChild(s);
+    }
+
+    // Particles
+    const pEl = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = 20 + Math.random() * 50;
+      p.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;animation-duration:${12+Math.random()*20}s;animation-delay:${Math.random()*15}s;border-color:${Math.random()>0.5?'var(--neon)':'var(--neon2)'};`;
+      pEl.appendChild(p);
+    }
+
+    // Detect result and color rings accordingly
+    const resultEl = document.querySelector('.result-circle');
+    const isPositive = resultEl && resultEl.classList.contains('positive');
+    const ringColor = isPositive ? 'rgba(255,0,110,0.3)' : 'rgba(0,245,255,0.2)';
+    document.querySelectorAll('.ring').forEach(r => r.style.borderColor = ringColor);
+
+    // Card tilt
+    const card = document.getElementById('card');
+    document.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = (e.clientX - cx) / window.innerWidth;
+      const dy = (e.clientY - cy) / window.innerHeight;
+      card.style.transform = `rotateY(${dx * 8}deg) rotateX(${-dy * 6}deg) translateZ(10px)`;
+    });
+    document.addEventListener('mouseleave', () => {
+      card.style.transform = 'rotateY(0deg) rotateX(0deg) translateZ(0px)';
+    });
+  </script>
+</body>
+</html>
